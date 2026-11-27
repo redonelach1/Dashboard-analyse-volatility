@@ -1,0 +1,44 @@
+# Environment & secrets (keep .env.example tracked)
+.env
+.env.local
+.env.*.local
+
+# Python / uv
+backend/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Transient market data cache (keep backend/data/snapshots/ tracked!)
+backend/data/cache/
+!backend/data/snapshots/
+
+# Frontend / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.turbo/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# E2E test suite artifacts
+e2e/.venv/
+e2e/__pycache__/
+e2e/.pytest_cache/
+.playwright/
+test-results/
+playwright-report/
+
+# Agent teamwork scratch & OS files (keep .agents/rules/ and .agents/skills/ tracked!)
+.agents/teamwork/
+.DS_Store
+Thumbs.db

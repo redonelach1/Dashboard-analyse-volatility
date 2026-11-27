@@ -1,0 +1,17 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+.agents/
+e2e/
+backend/.venv/
+backend/data/cache/
+frontend/node_modules/
+frontend/.next/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.ruff_cache/
+.DS_Store
+Thumbs.db
