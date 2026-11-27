@@ -1,0 +1,133 @@
+{
+  "eodhd": {
+    "ENR.DE": {
+      "data_end": "2026-11-26",
+      "data_start": "2025-11-27",
+      "fetched_at": "2026-11-27T04:29:01Z",
+      "file": "eodhd/ENR.DE.parquet",
+      "row_count": 253,
+      "safe_symbol": "ENR.DE",
+      "symbol": "ENR.DE"
+    },
+    "S92.DE": {
+      "data_end": "2026-11-26",
+      "data_start": "2025-11-27",
+      "fetched_at": "2026-11-27T04:29:00Z",
+      "file": "eodhd/S92.DE.parquet",
+      "row_count": 253,
+      "safe_symbol": "S92.DE",
+      "symbol": "S92.DE"
+    },
+    "SAP.DE": {
+      "data_end": "2026-11-26",
+      "data_start": "2025-11-27",
+      "fetched_at": "2026-11-27T04:29:03Z",
+      "file": "eodhd/SAP.DE.parquet",
+      "row_count": 253,
+      "safe_symbol": "SAP.DE",
+      "symbol": "SAP.DE"
+    },
+    "SU.PA": {
+      "data_end": "2026-11-26",
+      "data_start": "2025-11-27",
+      "fetched_at": "2026-11-27T04:29:01Z",
+      "file": "eodhd/SU.PA.parquet",
+      "row_count": 255,
+      "safe_symbol": "SU.PA",
+      "symbol": "SU.PA"
+    },
+    "TTE.PA": {
+      "data_end": "2026-11-26",
+      "data_start": "2025-11-27",
+      "fetched_at": "2026-11-27T04:29:04Z",
+      "file": "eodhd/TTE.PA.parquet",
+      "row_count": 255,
+      "safe_symbol": "TTE.PA",
+      "symbol": "TTE.PA"
+    },
+    "^GDAXI": {
+      "data_end": "2026-11-26",
+      "data_start": "2025-11-27",
+      "fetched_at": "2026-11-27T04:29:05Z",
+      "file": "eodhd/_GDAXI.parquet",
+      "row_count": 253,
+      "safe_symbol": "_GDAXI",
+      "symbol": "^GDAXI"
+    },
+    "^STOXX50E": {
+      "data_end": "2026-11-26",
+      "data_start": "2025-11-27",
+      "fetched_at": "2026-11-27T04:29:05Z",
+      "file": "eodhd/_STOXX50E.parquet",
+      "row_count": 256,
+      "safe_symbol": "_STOXX50E",
+      "symbol": "^STOXX50E"
+    }
+  },
+  "generated_at": "2026-11-27T04:29:05Z",
+  "yahoo": {
+    "ENR.DE": {
+      "data_end": "2026-11-25",
+      "data_start": "2020-11-18",
+      "fetched_at": "2026-11-27T04:28:55Z",
+      "file": "yahoo/ENR.DE.parquet",
+      "row_count": 1534,
+      "safe_symbol": "ENR.DE",
+      "symbol": "ENR.DE"
+    },
+    "S92.DE": {
+      "data_end": "2026-11-25",
+      "data_start": "2020-11-18",
+      "fetched_at": "2026-11-27T04:28:54Z",
+      "file": "yahoo/S92.DE.parquet",
+      "row_count": 1534,
+      "safe_symbol": "S92.DE",
+      "symbol": "S92.DE"
+    },
+    "SAP.DE": {
+      "data_end": "2026-11-25",
+      "data_start": "2020-11-18",
+      "fetched_at": "2026-11-27T04:28:56Z",
+      "file": "yahoo/SAP.DE.parquet",
+      "row_count": 1534,
+      "safe_symbol": "SAP.DE",
+      "symbol": "SAP.DE"
+    },
+    "SU.PA": {
+      "data_end": "2026-11-25",
+      "data_start": "2020-11-18",
+      "fetched_at": "2026-11-27T04:28:56Z",
+      "file": "yahoo/SU.PA.parquet",
+      "row_count": 1543,
+      "safe_symbol": "SU.PA",
+      "symbol": "SU.PA"
+    },
+    "TTE.PA": {
+      "data_end": "2026-11-25",
+      "data_start": "2020-11-18",
+      "fetched_at": "2026-11-27T04:28:57Z",
+      "file": "yahoo/TTE.PA.parquet",
+      "row_count": 1543,
+      "safe_symbol": "TTE.PA",
+      "symbol": "TTE.PA"
+    },
+    "^GDAXI": {
+      "data_end": "2026-11-26",
+      "data_start": "2020-11-18",
+      "fetched_at": "2026-11-27T04:28:58Z",
+      "file": "yahoo/_GDAXI.parquet",
+      "row_count": 1535,
+      "safe_symbol": "_GDAXI",
+      "symbol": "^GDAXI"
+    },
+    "^STOXX50E": {
+      "data_end": "2026-11-26",
+      "data_start": "2020-11-18",
+      "fetched_at": "2026-11-27T04:28:58Z",
+      "file": "yahoo/_STOXX50E.parquet",
+      "row_count": 1516,
+      "safe_symbol": "_STOXX50E",
+      "symbol": "^STOXX50E"
+    }
+  }
+}
