@@ -93,6 +93,14 @@ uv run python scripts/refresh_snapshots.py
 
 Options disponibles : `--source all|yahoo|eodhd`, `--force`, `--tickers S92.DE ENR.DE`, `--yahoo-years 6`, `--eodhd-days 365`.
 
+### Configuration et variables d'environnement
+
+| Variable | Défaut | Description |
+|---|---|---|
+| `EODHD_API_KEY` | *(vide)* | Clé API EODHD optionnelle ; si absente ou quota atteint (`429`), repli automatique sur les snapshots Parquet |
+| `BACKEND_CORS_ORIGINS` | `http://localhost:3000` | Origines CORS autorisées par FastAPI |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | URL de base de l'API FastAPI consommée par le frontend Next.js |
+
 ---
 
 ## Architecture du système
@@ -137,6 +145,19 @@ flowchart LR
 | `GET /api/v1/volatility/{symbol}` | `period` (`6m\|1y\|3y\|5y`), `window` (`20\|60\|252`), `source` (`yahoo\|eodhd`), `benchmark` (`^STOXX50E\|^GDAXI\|none`) | Série complète prix/volatilité, KPIs, commentaire gérant en français, histogramme et risque relatif |
 | `GET /api/v1/compare-sources/{symbol}` | `window` (`20\|60`) | Audit croisé `Yahoo Finance` vs `EODHD`, écarts quotidiens en `bps`/`pp` et Top-10 des divergences |
 
+#### Exemples rapides d'appel API
+
+```bash
+# Vérification de santé et inventaire des snapshots
+curl -s http://localhost:8000/api/v1/health
+
+# Analyse de volatilité de SMA Solar (S92.DE) sur 1 an, fenêtre 20J, face à l'EURO STOXX 50
+curl -s "http://localhost:8000/api/v1/volatility/S92.DE?period=1y&window=20&source=yahoo&benchmark=%5ESTOXX50E"
+
+# Audit multi-sources Yahoo vs EODHD sur 20J
+curl -s "http://localhost:8000/api/v1/compare-sources/S92.DE?window=20"
+```
+
 ### Arborescence du dépôt
 
 ```text
@@ -156,15 +177,19 @@ flowchart LR
 │   │   └── api/routes.py            # Endpoints /api/v1/*
 │   ├── data/snapshots/              # 14 fichiers Parquet (7 Yahoo + 7 EODHD) + manifest.json
 │   ├── scripts/refresh_snapshots.py # Script CLI de rafraîchissement des snapshots
-│   └── tests/                       # Tests unitaires et d'intégration FastAPI
-└── frontend/
-    ├── Dockerfile
-    ├── package.json                 # Next.js 15 App Router, React 19, Tailwind CSS, Recharts
-    └── src/
-        ├── app/                     # layout.tsx, globals.css, page.tsx
-        ├── lib/                     # api.ts (AbortController), format.ts (traductions & formatage FR)
-        ├── types/volatility.ts      # Types TypeScript alignés sur les schémas Pydantic
-        └── components/              # Barre de contrôle, KPIs, graphiques Recharts et Audit multi-sources
+│   └── tests/                       # 28 tests unitaires et d'intégration FastAPI
+├── frontend/
+│   ├── Dockerfile
+│   ├── package.json                 # Next.js 15 App Router, React 19, Tailwind CSS, Recharts
+│   └── src/
+│       ├── app/                     # layout.tsx, globals.css, page.tsx
+│       ├── lib/                     # api.ts (AbortController), format.ts (traductions & formatage FR)
+│       ├── types/volatility.ts      # Types TypeScript alignés sur les schémas Pydantic
+│       └── components/              # Barre de contrôle, KPIs, graphiques Recharts et Audit multi-sources
+└── e2e/
+    ├── pyproject.toml               # Suite E2E isolée (pytest, httpx, playwright, ruff)
+    ├── README.md                    # Documentation détaillée des 4 niveaux de tests E2E
+    └── test_tier1_*.py .. test_tier4_*.py  # 157 tests boîte noire (API + UI Playwright)
 ```
 
 ---
@@ -217,6 +242,14 @@ L'ensemble des calculs financiers est isolé dans `backend/app/analytics/` sans 
 
 ---
 
+## Choix techniques et expérience utilisateur
+
+- **Contrat API strict et localisation côté UI** : les routes, champs JSON et valeurs d'énumération (`Calm`, `Normal`, `Elevated`, `Stress`, `Expanding`, `Compressing`, `Stable`, `live`, `cache`, `snapshot`) respectent strictement la spécification technique, tandis que l'interface Next.js traduit chaque libellé en français (`Calme`, `Élevé`, `En expansion`, `Temps réel`, etc.) et formate les chiffres avec `tabular-nums`.
+- **Résilience réseau et réactivité** : annulation automatique des requêtes obsolètes via `AbortController` lors de changements rapides de ticker/période/fenêtre, affichage d'un badge de fraîcheur (`Temps réel`, `Cache`, `Snapshot`), et gestion gracieuse du mode dégradé sans clé EODHD ni ticker non mappable (`comparison_available: false`).
+- **Ergonomie desk actions** : thèmes sombre et clair persistés, graphiques Recharts synchronisés avec infobulles détaillées, tri dynamique du tableau Top-10 des écarts et mise en page responsive bureau/mobile.
+
+---
+
 ## Limites connues et compromis
 
 - **Profondeur et quota EODHD Free Starter (~1 an, 20 requêtes/jour)** : l'offre gratuite EODHD plafonne l'historique à environ un an glissant et limite le volume d'appels quotidiens. L'application bride donc automatiquement la période à `1A` lorsque la source `EODHD` est sélectionnée (avec message d'information dédié) et s'appuie sur un cache disque Parquet de `24h` ainsi que sur les snapshots locaux. Sur `1A`, une fenêtre `252J` ne dispose pas d'historique suffisant côté EODHD et affiche un état explicite.
@@ -227,18 +260,18 @@ L'ensemble des calculs financiers est isolé dans `backend/app/analytics/` sans 
 
 ---
 
-## Approche IA et vérification
+## Approche qualité et vérification
 
-Le développement a été structuré autour de garde-fous techniques et d'une chaîne de vérification reproductible :
+Le projet s'appuie sur une pyramide de tests complète couvrant la logique mathématique, l'API REST et l'interface navigateur :
 
-- **Architecture guidée par les spécifications** : séparation stricte entre la couche d'accès aux données (`backend/app/providers/`), le moteur quantitatif pur (`backend/app/analytics/`, zéro import FastAPI/HTTP/système de fichiers), les contrats stricts Pydantic v2 (`backend/app/models/schemas.py` avec conversion récursive `NaN`/`Inf` → `null`) et l'interface Next.js 15 (composants `shadcn/ui`, typographie `JetBrains Mono` en `tabular-nums`, traduction complète des énumérations anglaises de l'API vers le français).
-- **Couverture par tests unitaires et d'intégration (`pytest`)** : validation sur séries synthétiques constantes ($\sigma = 0$), séries analytiques $\pm 1\,\%$ (vérification de $\sqrt{252}$ et `ddof=1`), estimateur de Parkinson avec lignes invalides, garantie zéro-`NaN` sur `1y` avec fenêtre `252J` grâce au buffer de `400J`, alignement sans *forward-fill* sur jours fériés asymétriques, injection de configuration via `create_app(settings=...)` et repli hors-ligne sur snapshots Parquet.
-- **Audit visuel et fonctionnel sur navigateur** : vérification de bout en bout sur `S92.DE` et `ENR.DE`, sur les deux onglets (`Analyse de volatilité` et `Audit multi-sources`), en modes sombre et clair, sans erreur console ni avertissement d'hydratation.
+- **Backend (`backend/tests/`, 28 tests `pytest`)** : validation sur séries synthétiques constantes ($\sigma = 0$), séries analytiques $\pm 1\,\%$ (vérification de $\sqrt{252}$ et `ddof=1`), estimateur de Parkinson avec lignes invalides, garantie zéro-`NaN` sur `1y` avec fenêtre `252J` grâce au buffer de `400J`, alignement sans *forward-fill* sur jours fériés asymétriques, injection de configuration via `create_app(settings=...)` et repli hors-ligne sur snapshots Parquet.
+- **Frontend (`frontend/`)** : vérification stricte TypeScript (`tsc --noEmit`), ESLint (`next lint`) et build de production Next.js (`next build`).
+- **Suite E2E boîte noire (`e2e/`, 157 tests `pytest` + `Playwright`)** : couverture en 4 niveaux (`tier1` fonctionnalités de base, `tier2` cas limites et responsive mobile, `tier3` matrices combinatoires 2-way API & UI, `tier4` 7 parcours complets de gérant de portefeuille en modes sombre et clair, avec blocage de tout appel navigateur direct vers Yahoo/EODHD).
 
 ### Commandes de vérification
 
 ```bash
-# 1. Qualité et tests du backend
+# 1. Qualité et tests du backend (28 tests)
 cd backend
 uv run ruff check .
 uv run pytest -v
@@ -254,10 +287,12 @@ cd ..
 docker compose up --build -d
 # Vérifier GET http://localhost:8000/api/v1/health -> HTTP 200 {"status": "ok", ...}
 # Vérifier http://localhost:3000 -> HTTP 200
+
+# 4. Suite E2E boîte noire contre la pile démarrée (157 tests)
+uv run --project e2e ruff check e2e/
+uv run --project e2e pytest e2e/ -v
 ```
 
 ---
 
 *Outil interne d'aide à la décision quantitative — les calculs présentés reposent sur la volatilité historique réalisée et ne constituent pas un conseil en investissement.*
-#   D a s h b o a r d - a n a l y s e - v o l a t i l i t y  
- 
