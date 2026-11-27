@@ -1,0 +1,263 @@
+# Volatility Desk — Tableau de bord de volatilité des actions européennes
+
+**Volatility Desk** est une application d'aide à la décision quantitative conçue pour l'équipe de gestion actions européennes de Sanso Longchamp AM. Elle permet d'analyser en quelques secondes la dynamique de volatilité d'un titre, son positionnement historique et son comportement relatif face aux indices européens, tout en auditant la cohérence des données de marché entre deux fournisseurs indépendants (**Yahoo Finance** et **EODHD**).
+
+---
+
+## Présentation
+
+L'interface s'articule autour de deux onglets complémentaires :
+
+1. **Analyse de volatilité** :
+   - Synthèse instantanée par indicateurs clés (volatilité réalisée annualisée `20J` / `60J` / `252J`, volatilité intrajournalière de Parkinson, régime historique, Z-score, structure par terme `20J / 60J`, risque relatif indiciel, bêta `60J` et drawdown).
+   - Commentaire déterministe de gestionnaire de portefeuille généré à partir des métriques calculées.
+   - Graphiques synchronisés : cours ajusté et volatilité réalisée avec bandes de régime `Stress` (`>= P90`) et superposition optionnelle de Parkinson, histogramme de distribution historique à 18 classes (marqueur `Aujourd'hui`), et vue comparative **Titre vs Indice** / **Drawdown**.
+2. **Audit multi-sources (`Yahoo Finance` vs `EODHD`)** :
+   - Réconciliation des cours ajustés et des volatilités réalisées sur la période de chevauchement (~1 an).
+   - Suivi des séances asymétriques, corrélation de Pearson des rendements, écart moyen/maximal en points de base (`bps`), RMSE de volatilité en points de pourcentage (`pp`) et classement des 10 écarts majeurs avec diagnostic automatique.
+
+### Univers préconfiguré et saisie libre
+
+| Symbole Yahoo | Symbole EODHD | Valeur / Indice | Catégorie | Rôle |
+|---|---|---|---|---|
+| `S92.DE` | `S92.XETRA` | SMA Solar Technology | Énergie renouvelable (EUR) | Raccourci par défaut |
+| `ENR.DE` | `ENR.XETRA` | Siemens Energy | Équipements énergétiques (EUR) | Raccourci par défaut |
+| `SU.PA` | `SU.PA` | Schneider Electric | Industrie (EUR) | Paire européenne |
+| `SAP.DE` | `SAP.XETRA` | SAP SE | Technologie (EUR) | Paire européenne |
+| `TTE.PA` | `TTE.PA` | TotalEnergies | Énergie (EUR) | Paire européenne |
+| `^STOXX50E` | `STOXX50E.INDX` | EURO STOXX 50 | Indice européen (EUR) | Indice de référence |
+| `^GDAXI` | `GDAXI.INDX` | DAX | Indice allemand (EUR) | Indice de référence |
+
+La barre de contrôle permet également d'analyser tout ticker européen compatible Yahoo Finance (conversion automatique des suffixes `.DE` → `.XETRA`, `.PA`, `.AS`, `.MC`, `.MI`, `.L` → `.LSE`, `.SW`).
+
+---
+
+## Démarrage rapide
+
+### Prérequis
+
+- **Option recommandée (conteneurisée)** : Docker et Docker Compose (`v2+`).
+- **Option locale (développement)** : Python `3.12+` avec `uv`, et Node.js `20.18+` avec `npm`.
+
+### Option 1 — Lancement complet via Docker Compose
+
+1. *(Optionnel)* Préparez votre fichier d'environnement local à partir du modèle fourni :
+   ```bash
+   cp .env.example .env
+   ```
+   > **Remarque :** L'application fonctionne immédiatement **sans** clé `EODHD_API_KEY` grâce au mécanisme automatique de repli sur les snapshots Parquet pré-calculés dans `backend/data/snapshots/`. Si vous renseignez une clé EODHD dans `.env`, conservez ce fichier hors suivi Git (`.env` est ignoré dans `.gitignore` et `.dockerignore`).
+
+2. Construisez et démarrez les services `backend` (`:8000`) et `frontend` (`:3000`) :
+   ```bash
+   docker compose up --build -d
+   ```
+
+3. Vérifiez l'état de l'application :
+   - Interface web : `http://localhost:3000`
+   - Santé de l'API : `http://localhost:8000/api/v1/health`
+   - Documentation OpenAPI (Swagger) : `http://localhost:8000/docs`
+
+4. Pour arrêter la pile :
+   ```bash
+   docker compose down
+   ```
+
+### Option 2 — Exécution en développement local
+
+#### Backend FastAPI (`:8000`)
+
+```bash
+cd backend
+uv sync
+uv run uvicorn app.main:app --reload --port 8000
+```
+
+#### Frontend Next.js 15 (`:3000`)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+*(Par défaut, le frontend interroge `NEXT_PUBLIC_API_URL=http://localhost:8000`.)*
+
+#### Rafraîchissement des snapshots Parquet hors-ligne *(optionnel)*
+
+Le script `backend/scripts/refresh_snapshots.py` met à jour les snapshots locaux de façon économe vis-à-vis du quota EODHD Free Starter (`20` requêtes/jour, saut automatique des snapshots de moins de `24h` sauf avec `--force`) :
+
+```bash
+cd backend
+uv run python scripts/refresh_snapshots.py
+```
+
+Options disponibles : `--source all|yahoo|eodhd`, `--force`, `--tickers S92.DE ENR.DE`, `--yahoo-years 6`, `--eodhd-days 365`.
+
+---
+
+## Architecture du système
+
+### Flux de données
+
+```mermaid
+flowchart LR
+    subgraph Sources["Sources externes et snapshots"]
+        YF["Yahoo Finance<br/>(yfinance, auto_adjust=True, 6 ans)"]
+        EO["EODHD REST API<br/>(httpx, offre ~1 an, 20 req/j)"]
+        SNAP["Snapshots Parquet<br/>(backend/data/snapshots/)"]
+    end
+
+    subgraph Backend["Backend FastAPI (:8000)"]
+        REPO["MarketDataRepository<br/>Cache Parquet TTL (12h / 24h)<br/>+ Buffer 400J + Repli snapshot"]
+        QUANT["Moteur quantitatif pur<br/>backend/app/analytics/<br/>(volatility, reconciliation, commentary)"]
+        API["Routes REST /api/v1/*<br/>+ Pydantic v2<br/>+ Assainissement NaN/Inf -> null"]
+    end
+
+    subgraph Frontend["Frontend Next.js 15 (:3000)"]
+        BAR["Barre de contrôle<br/>(Tickers, Période, Fenêtre, Indice, Source, Thème)"]
+        TAB1["Onglet 1 : Analyse de volatilité<br/>(KPIs, Synthèse gérant, Prix/Vol, Distribution, Relatif/Drawdown)"]
+        TAB2["Onglet 2 : Audit multi-sources<br/>(Portée, KPIs d'audit, Overlay/Écart pp, Top-10 bps)"]
+    end
+
+    YF --> REPO
+    EO --> REPO
+    SNAP -. "Repli hors-ligne / 429" .-> REPO
+    REPO --> QUANT --> API
+    API -- "JSON strict" --> BAR
+    BAR --> TAB1
+    BAR --> TAB2
+```
+
+### Points d'accès REST (`/api/v1/*`)
+
+| Méthode & Route | Paramètres principaux | Rôle |
+|---|---|---|
+| `GET /api/v1/health` | — | État du service, configuration EODHD, tickers en cache et inventaire des snapshots Parquet |
+| `GET /api/v1/tickers` | — | Liste des 5 actions européennes et des 2 indices de référence préconfigurés |
+| `GET /api/v1/volatility/{symbol}` | `period` (`6m\|1y\|3y\|5y`), `window` (`20\|60\|252`), `source` (`yahoo\|eodhd`), `benchmark` (`^STOXX50E\|^GDAXI\|none`) | Série complète prix/volatilité, KPIs, commentaire gérant en français, histogramme et risque relatif |
+| `GET /api/v1/compare-sources/{symbol}` | `window` (`20\|60`) | Audit croisé `Yahoo Finance` vs `EODHD`, écarts quotidiens en `bps`/`pp` et Top-10 des divergences |
+
+### Arborescence du dépôt
+
+```text
+.
+├── AGENTS.md                        # Règles d'architecture et garde-fous du projet
+├── docker-compose.yml               # Orchestration backend (:8000) + frontend (:3000)
+├── .env.example                     # Modèle de variables d'environnement (clé vide)
+├── backend/
+│   ├── Dockerfile
+│   ├── pyproject.toml               # Python 3.12, FastAPI, Pandas, NumPy, pyarrow, ruff, pytest
+│   ├── app/
+│   │   ├── main.py                  # Factory FastAPI create_app() et CORS
+│   │   ├── config.py                # Paramètres et registre TICKER_REGISTRY
+│   │   ├── models/schemas.py        # Contrats Pydantic v2 et assainissement NaN/Inf
+│   │   ├── providers/               # Couche I/O : yahoo.py, eodhd.py, repository.py
+│   │   ├── analytics/               # Cœur quantitatif 100 % pur : volatility.py, reconciliation.py, commentary.py
+│   │   └── api/routes.py            # Endpoints /api/v1/*
+│   ├── data/snapshots/              # 14 fichiers Parquet (7 Yahoo + 7 EODHD) + manifest.json
+│   ├── scripts/refresh_snapshots.py # Script CLI de rafraîchissement des snapshots
+│   └── tests/                       # Tests unitaires et d'intégration FastAPI
+└── frontend/
+    ├── Dockerfile
+    ├── package.json                 # Next.js 15 App Router, React 19, Tailwind CSS, Recharts
+    └── src/
+        ├── app/                     # layout.tsx, globals.css, page.tsx
+        ├── lib/                     # api.ts (AbortController), format.ts (traductions & formatage FR)
+        ├── types/volatility.ts      # Types TypeScript alignés sur les schémas Pydantic
+        └── components/              # Barre de contrôle, KPIs, graphiques Recharts et Audit multi-sources
+```
+
+---
+
+## Méthodologie financière
+
+L'ensemble des calculs financiers est isolé dans `backend/app/analytics/` sans aucune dépendance réseau, disque ou HTTP :
+
+1. **Rendements logarithmiques quotidiens sur cours ajustés** :
+   Les rendements sont calculés exclusivement sur `adj_close` (Yahoo Finance avec `auto_adjust=True`, EODHD sur `adjusted_close`), sans remplissage artificiel des valeurs manquantes :
+   $$r_t = \ln\left(\frac{P_t}{P_{t-1}}\right)$$
+
+2. **Volatilité réalisée annualisée** :
+   Pour chaque fenêtre glissante $W \in \{20, 60, 252\}$ jours de bourse, l'écart-type d'échantillon (`ddof=1`) est annualisé par $\sqrt{252}$ :
+   $$\sigma_W(t) = \sqrt{\frac{1}{W - 1} \sum_{i=0}^{W-1} \left(r_{t-i} - \bar{r}_t\right)^2} \times \sqrt{252}$$
+
+3. **Volatilité intrajournalière de Parkinson et garde-fous** :
+   L'estimateur de Parkinson exploite l'amplitude journalière haut-bas avec masquage explicite en `NaN` de toute séance invalide ($H_t \le 0$, $L_t \le 0$ ou $H_t < L_t$) :
+   $$\sigma_{\text{Park}, W}(t) = \sqrt{\frac{252}{4\,W \ln 2} \sum_{i=0}^{W-1} \left(\ln\frac{H_{t-i}}{L_{t-i}}\right)^2}$$
+
+4. **Buffer de chauffe de 400 jours calendaires** :
+   Le référentiel charge systématiquement les données à partir de `display_start - 400 jours` avant de calculer les fenêtres glissantes jusqu'à `252J`, puis découpe la série sur `[display_start, display_end]`. Cette approche garantit l'absence de `NaN` initiaux même sur un affichage `1A` avec fenêtre `252J`.
+
+5. **Distribution historique, centile, Z-score et régime** :
+   - La distribution sur la période affichée est agrégée en **18 classes** avec repères `P25`, `P50`, `P75` et `P90` (gestion dédiée des séries constantes à un seul intervalle).
+   - Le rang centile $P_{\text{pct}} \in [0, 100]$ et le Z-score $z = (\sigma_{\text{actuelle}} - \mu_\sigma) / s_\sigma$ déterminent quatre régimes affichés en français :
+     - **Calme** ($P_{\text{pct}} < 25$)
+     - **Normal** ($25 \le P_{\text{pct}} < 75$)
+     - **Élevé** ($75 \le P_{\text{pct}} < 90$)
+     - **Stress** ($P_{\text{pct}} \ge 90$, matérialisé par les bandes verticales sur le graphique principal)
+
+6. **Structure par terme (`20J / 60J`)** :
+   Le ratio $\sigma_{20\text{J}} / \sigma_{60\text{J}}$ qualifie la dynamique de court terme :
+   - **En expansion** ($> 1{,}15$)
+   - **En compression** ($< 0{,}85$)
+   - **Stable** ($0{,}85 \le \text{ratio} \le 1{,}15$)
+
+7. **Risque relatif, bêta 60J et drawdown** :
+   - Avant tout calcul contre l'indice (`^STOXX50E` ou `^GDAXI`), les séries titre et indice sont alignées par **jointure interne stricte sur les dates `YYYY-MM-DD`** (sans *forward-fill* sur les jours fériés).
+   - Ratio de volatilité relative : $\text{RelVol}_W(t) = \sigma_{\text{titre},W}(t) / \sigma_{\text{indice},W}(t)$.
+   - Bêta glissant 60 séances : $\beta_{60\text{J}}(t) = \text{Cov}(r_{\text{titre}}, r_{\text{indice}}) / \text{Var}(r_{\text{indice}})$.
+   - Drawdown sur cours ajustés : $DD_t = P_t / \max_{s \le t} P_s - 1$.
+
+8. **Réconciliation multi-sources (`Yahoo Finance` vs `EODHD`)** :
+   - Jointure interne stricte sur les dates communes de chevauchement avec comptage des séances propres à chaque source (`yahoo_only_dates`, `eodhd_only_dates`).
+   - Écart de clôture exprimé en points de base :
+     $$\Delta_{\text{bps}}(t) = \frac{P^{\text{yahoo}}_t - P^{\text{eodhd}}_t}{P^{\text{eodhd}}_t} \times 10\,000$$
+   - Corrélation de Pearson $r$ sur les rendements logarithmiques quotidiens, écart de volatilité en points de pourcentage ($\text{pp} = (\sigma_{\text{yahoo}} - \sigma_{\text{eodhd}}) \times 100$) et $\text{RMSE}_\sigma$.
+   - Les 10 écarts de clôture les plus importants sont classés automatiquement selon un seuil de **50 bps** : `Écart d'ajustement / dividende` ($|\Delta_{\text{bps}}| > 50\text{ bps}$) ou `Écart d'arrondi / flux` ($\le 50\text{ bps}$).
+
+---
+
+## Limites connues et compromis
+
+- **Profondeur et quota EODHD Free Starter (~1 an, 20 requêtes/jour)** : l'offre gratuite EODHD plafonne l'historique à environ un an glissant et limite le volume d'appels quotidiens. L'application bride donc automatiquement la période à `1A` lorsque la source `EODHD` est sélectionnée (avec message d'information dédié) et s'appuie sur un cache disque Parquet de `24h` ainsi que sur les snapshots locaux. Sur `1A`, une fenêtre `252J` ne dispose pas d'historique suffisant côté EODHD et affiche un état explicite.
+- **Latence ou limitation `yfinance` (`HTTP 429`)** : l'API Yahoo Finance n'étant pas officielle, des ralentissements ou refus temporaires peuvent survenir. Un cache Parquet de `12h` et le basculement automatique sur les snapshots embarqués assurent la continuité de service (`Badge Snapshot`).
+- **Absence de *forward-fill* entre calendriers boursiers** : lors des comparaisons entre Xetra (`S92.DE`, `ENR.DE`, `SAP.DE`, `^GDAXI`) et Euronext / STOXX (`SU.PA`, `TTE.PA`, `^STOXX50E`), les jours fériés propres à une place sont exclus par jointure interne stricte afin d'éviter d'introduire des rendements nuls artificiels qui biaiseraient la volatilité et le bêta.
+- **Volatilité réalisée uniquement** : les métriques présentées mesurent la volatilité historique constatée sur les cours de clôture et amplitudes journalières ; elles n'intègrent pas de volatilité implicite issue des marchés d'options.
+- **Mise à l'échelle OHLC côté EODHD** : EODHD fournissant des cours `open`/`high`/`low` non ajustés aux opérations sur titres aux côtés de `adjusted_close`, ces trois bornes sont remises à l'échelle proportionnellement par le facteur `adj_close / close` afin de préserver la cohérence de l'estimateur de Parkinson lors des détachements de dividendes ou divisions de nominal.
+
+---
+
+## Approche IA et vérification
+
+Le développement a été structuré autour de garde-fous techniques et d'une chaîne de vérification reproductible :
+
+- **Architecture guidée par les spécifications** : séparation stricte entre la couche d'accès aux données (`backend/app/providers/`), le moteur quantitatif pur (`backend/app/analytics/`, zéro import FastAPI/HTTP/système de fichiers), les contrats stricts Pydantic v2 (`backend/app/models/schemas.py` avec conversion récursive `NaN`/`Inf` → `null`) et l'interface Next.js 15 (composants `shadcn/ui`, typographie `JetBrains Mono` en `tabular-nums`, traduction complète des énumérations anglaises de l'API vers le français).
+- **Couverture par tests unitaires et d'intégration (`pytest`)** : validation sur séries synthétiques constantes ($\sigma = 0$), séries analytiques $\pm 1\,\%$ (vérification de $\sqrt{252}$ et `ddof=1`), estimateur de Parkinson avec lignes invalides, garantie zéro-`NaN` sur `1y` avec fenêtre `252J` grâce au buffer de `400J`, alignement sans *forward-fill* sur jours fériés asymétriques, injection de configuration via `create_app(settings=...)` et repli hors-ligne sur snapshots Parquet.
+- **Audit visuel et fonctionnel sur navigateur** : vérification de bout en bout sur `S92.DE` et `ENR.DE`, sur les deux onglets (`Analyse de volatilité` et `Audit multi-sources`), en modes sombre et clair, sans erreur console ni avertissement d'hydratation.
+
+### Commandes de vérification
+
+```bash
+# 1. Qualité et tests du backend
+cd backend
+uv run ruff check .
+uv run pytest -v
+
+# 2. Typage, lint et build de production du frontend
+cd ../frontend
+npm run typecheck
+npm run lint
+npm run build
+
+# 3. Pile complète Docker Compose et contrôle de santé
+cd ..
+docker compose up --build -d
+# Vérifier GET http://localhost:8000/api/v1/health -> HTTP 200 {"status": "ok", ...}
+# Vérifier http://localhost:3000 -> HTTP 200
+```
+
+---
+
+*Outil interne d'aide à la décision quantitative — les calculs présentés reposent sur la volatilité historique réalisée et ne constituent pas un conseil en investissement.*
+#   D a s h b o a r d - a n a l y s e - v o l a t i l i t y  
+ 
