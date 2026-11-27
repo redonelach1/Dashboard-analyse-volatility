@@ -1,0 +1,32 @@
+[project]
+name = "volatility-desk-e2e"
+version = "0.1.0"
+description = "Suite de tests E2E boîte noire pour Volatility Desk (Sanso Longchamp AM)"
+requires-python = ">=3.12"
+dependencies = [
+    "pytest>=8.0",
+    "httpx>=0.27",
+    "playwright>=1.48",
+    "ruff>=0.8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+python_files = ["test_*.py"]
+markers = [
+    "tier1: Niveau 1 — Tests fonctionnels de base (F1 à F10, 50 cas)",
+    "tier2: Niveau 2 — Cas limites, bornes et gestion d'erreurs (52 cas)",
+    "tier3: Niveau 3 — Couverture combinatoire par paires et matrice complète (48 cas)",
+    "tier4: Niveau 4 — Workflows réalistes de gérant de portefeuille (7 cas)",
+    "api: Tests d'intégration HTTP REST API",
+    "ui: Tests navigateur Playwright de bout en bout",
+    "allow_http_errors: Autorise les erreurs réseau 4xx attendues dans la console navigateur",
+    "allow_external_503: Autorise HTTP 503 hors-ligne uniquement sur /volatility/{symbole_hors_registre}",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
