@@ -4,8 +4,8 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  ComposedChart,
   Line,
-  LineChart,
   ReferenceLine,
   XAxis,
   YAxis,
@@ -46,9 +46,13 @@ export function RelativeRiskChart({
 }: RelativeRiskChartProps) {
   const hasBenchmarkSeries =
     benchmark !== "none" &&
-    series.some(
-      (pt) => typeof pt.bench_vol === "number" && Number.isFinite(pt.bench_vol)
-    );
+    series.filter(
+      (pt) =>
+        typeof pt.vol_primary === "number" &&
+        Number.isFinite(pt.vol_primary) &&
+        typeof pt.bench_vol === "number" &&
+        Number.isFinite(pt.bench_vol)
+    ).length >= 5;
 
   const benchmarkLabel = BENCHMARK_LABELS[benchmark];
 
@@ -71,7 +75,7 @@ export function RelativeRiskChart({
   };
 
   return (
-    <Card className="border-border/80">
+    <Card className="border-border/80 shadow-xs">
       <Tabs defaultValue="benchmark" className="w-full">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
           <div>
@@ -101,14 +105,51 @@ export function RelativeRiskChart({
                   : "Historique insuffisant sur cette fenêtre pour afficher la comparaison indicielle."}
               </div>
             ) : (
-              <ChartContainer
-                config={relConfig}
-                className="aspect-auto h-[260px] w-full"
-              >
-                <LineChart
-                  data={series}
-                  margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-end gap-3 text-[11px] text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="h-0.5 w-3.5 rounded-full"
+                      style={{ backgroundColor: "var(--chart-1)" }}
+                    />
+                    {symbol} ({windowSize}J)
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="h-0.5 w-3.5 rounded-full"
+                      style={{ backgroundColor: "var(--chart-4)" }}
+                    />
+                    {benchmarkLabel} ({windowSize}J)
+                  </span>
+                </div>
+                <ChartContainer
+                  config={relConfig}
+                  className="aspect-auto h-[238px] w-full"
                 >
+                  <ComposedChart
+                    data={series}
+                    margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient
+                        id="relVolFill"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="5%"
+                          stopColor="var(--chart-1)"
+                          stopOpacity={0.18}
+                        />
+                        <stop
+                          offset="95%"
+                          stopColor="var(--chart-1)"
+                          stopOpacity={0.01}
+                        />
+                      </linearGradient>
+                    </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                   <XAxis
                     dataKey="date"
@@ -175,12 +216,13 @@ export function RelativeRiskChart({
                       );
                     }}
                   />
-                  <Line
+                  <Area
                     type="monotone"
                     dataKey="vol_primary"
                     name={symbol}
                     stroke="var(--chart-1)"
                     strokeWidth={2}
+                    fill="url(#relVolFill)"
                     dot={false}
                     connectNulls={false}
                   />
@@ -193,8 +235,9 @@ export function RelativeRiskChart({
                     dot={false}
                     connectNulls={false}
                   />
-                </LineChart>
+                </ComposedChart>
               </ChartContainer>
+              </div>
             )}
           </TabsContent>
 

@@ -166,11 +166,12 @@ export function ControlBar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+      <div className="h-0.5 w-full bg-gradient-to-r from-sky-500 via-cyan-400 to-indigo-500" />
       <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-4 py-3 sm:px-6">
         {/* Top Row: Brand, Quick Picks, Peer & Custom Ticker, Freshness + Theme */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card shadow-xs">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/10 shadow-xs">
               <Activity className="h-4 w-4 text-sky-500" />
             </div>
             <div>

@@ -15,8 +15,8 @@ const FR_DATE_SHORT = new Intl.DateTimeFormat("fr-FR", {
 });
 
 const FR_DATE_AXIS = new Intl.DateTimeFormat("fr-FR", {
+  day: "2-digit",
   month: "short",
-  year: "2-digit",
   timeZone: "UTC",
 });
 

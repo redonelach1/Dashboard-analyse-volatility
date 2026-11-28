@@ -93,7 +93,7 @@ export function DistributionChart({
   };
 
   return (
-    <Card className="border-border/80">
+    <Card className="border-border/80 shadow-xs">
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -127,9 +127,11 @@ export function DistributionChart({
       </CardHeader>
 
       <CardContent>
-        {chartBins.length === 0 ? (
-          <div className="flex h-[260px] items-center justify-center rounded-md border border-dashed border-border/80 bg-muted/20 text-xs text-muted-foreground">
-            Distribution indisponible (nombre de séances insuffisant).
+        {chartBins.length <= 1 ? (
+          <div className="flex h-[260px] items-center justify-center rounded-md border border-dashed border-border/80 bg-muted/20 px-6 text-center text-xs text-muted-foreground">
+            Distribution indisponible (nombre de séances valides insuffisant sur
+            la fenêtre {windowSize}J — la source EODHD Free Starter est limitée à
+            ~1 an).
           </div>
         ) : (
           <ChartContainer

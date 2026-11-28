@@ -16,7 +16,7 @@ export function RiskSummary({
 }: RiskSummaryProps) {
   return (
     <div className="space-y-2">
-      <Card className="border-border/80 bg-card/80">
+      <Card className="border-border/80 border-l-2 border-l-sky-500 bg-gradient-to-r from-sky-500/[0.06] via-card to-card shadow-xs">
         <CardContent className="flex items-start gap-3 py-3.5">
           <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-muted/60">
             <FileText className="h-3.5 w-3.5 text-sky-500" />

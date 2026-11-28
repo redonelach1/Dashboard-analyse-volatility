@@ -416,8 +416,9 @@ export function SourceAuditTab({
                     écart quotidien
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">
-                    Superposition Yahoo Finance vs EODHD et différentiel en
-                    points de pourcentage (Yahoo − EODHD)
+                    Superposition Yahoo Finance vs EODHD après chauffe de{" "}
+                    {auditWindow}J et différentiel en points de pourcentage
+                    (Yahoo − EODHD)
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -447,14 +448,18 @@ export function SourceAuditTab({
                     Historique commun insuffisant pour tracer les courbes de
                     volatilité ({auditWindow}J) sur la période de chevauchement.
                   </div>
-                ) : (
+                ) : (() => {
+                  const chartSeries = data.series.filter(
+                    (pt) => pt.yahoo_vol !== null || pt.eodhd_vol !== null
+                  );
+                  return (
                   <>
                 <ChartContainer
                   config={overlayConfig}
                   className="aspect-auto h-[220px] w-full"
                 >
                   <LineChart
-                    data={data.series}
+                    data={chartSeries}
                     syncId="volatility-desk-audit"
                     margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
                   >
@@ -542,7 +547,7 @@ export function SourceAuditTab({
                   className="aspect-auto h-[160px] w-full"
                 >
                   <BarChart
-                    data={data.series}
+                    data={chartSeries}
                     syncId="volatility-desk-audit"
                     margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
                   >
@@ -556,10 +561,10 @@ export function SourceAuditTab({
                       className="mono-num text-[11px]"
                     />
                     <YAxis
-                      tickFormatter={(v: number) => formatNumber(v, 1)}
+                      tickFormatter={(v: number) => formatNumber(v, 2)}
                       tickLine={false}
                       axisLine={false}
-                      width={48}
+                      width={54}
                       className="mono-num text-[11px]"
                     />
                     <ReferenceLine y={0} stroke="var(--border)" />
@@ -603,7 +608,8 @@ export function SourceAuditTab({
                   </BarChart>
                 </ChartContainer>
                   </>
-                )}
+                  );
+                })()}
               </CardContent>
             </Card>
 

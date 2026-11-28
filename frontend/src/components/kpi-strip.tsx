@@ -1,5 +1,6 @@
 "use client";
 
+import { Activity, ArrowDownRight, Gauge, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -77,11 +78,12 @@ export function KpiStrip({
       className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
     >
       {/* Card 1: Current Realized Volatility */}
-      <Card className="border-border/80">
-        <CardHeader className="pb-2">
+      <Card className="border-border/80 shadow-xs transition-colors hover:border-border">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Volatilité réalisée ({windowSize}J)
           </CardTitle>
+          <Activity className="h-3.5 w-3.5 text-sky-500/80" />
         </CardHeader>
         <CardContent className="space-y-2.5">
           <div className="flex items-baseline justify-between gap-2">
@@ -134,11 +136,12 @@ export function KpiStrip({
       </Card>
 
       {/* Card 2: Historical Regime */}
-      <Card className="border-border/80">
-        <CardHeader className="pb-2">
+      <Card className="border-border/80 shadow-xs transition-colors hover:border-border">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Régime historique
           </CardTitle>
+          <Gauge className="h-3.5 w-3.5 text-cyan-500/80" />
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex items-center justify-between gap-2">
@@ -183,11 +186,12 @@ export function KpiStrip({
       </Card>
 
       {/* Card 3: Z-Score & Range */}
-      <Card className="border-border/80">
-        <CardHeader className="pb-2">
+      <Card className="border-border/80 shadow-xs transition-colors hover:border-border">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Z-Score &amp; Plage historique
           </CardTitle>
+          <TrendingUp className="h-3.5 w-3.5 text-indigo-500/80" />
         </CardHeader>
         <CardContent className="space-y-2.5">
           <div className="flex items-baseline justify-between gap-2">
@@ -209,11 +213,12 @@ export function KpiStrip({
       </Card>
 
       {/* Card 4: Benchmark & Drawdown */}
-      <Card className="border-border/80">
-        <CardHeader className="pb-2">
+      <Card className="border-border/80 shadow-xs transition-colors hover:border-border">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Indice &amp; Drawdown
           </CardTitle>
+          <ArrowDownRight className="h-3.5 w-3.5 text-rose-500/80" />
         </CardHeader>
         <CardContent className="space-y-2.5">
           {benchmark === "none" ? (

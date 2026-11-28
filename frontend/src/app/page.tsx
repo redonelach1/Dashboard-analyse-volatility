@@ -196,15 +196,61 @@ export default function DashboardPage() {
               </TabsTrigger>
             </TabsList>
 
-            {volData && !volLoading && (
-              <div className="text-xs text-muted-foreground">
-                <span className="font-semibold text-foreground">
-                  {volData.meta.name}
-                </span>{" "}
-                · {volData.meta.sector} ·{" "}
-                <span className="mono-num">{volData.meta.currency}</span>
-              </div>
-            )}
+            {volData && !volLoading && (() => {
+              const pts = volData.series;
+              const firstDate = pts.length > 0 ? pts[0].date : null;
+              const lastPt = pts.length > 0 ? pts[pts.length - 1] : null;
+              const prevPt = pts.length > 1 ? pts[pts.length - 2] : null;
+              const lastClose = lastPt?.close ?? null;
+              const prevClose = prevPt?.close ?? null;
+              const dayRetPct =
+                lastClose !== null && prevClose !== null && prevClose > 0
+                  ? ((lastClose - prevClose) / prevClose) * 100
+                  : null;
+              return (
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-1.5 rounded-md border border-border/70 bg-card/70 px-2.5 py-1">
+                    <span className="font-semibold text-foreground">
+                      {volData.meta.name}
+                    </span>
+                    <span>· {volData.meta.sector} ·</span>
+                    <span className="mono-num">{volData.meta.currency}</span>
+                  </div>
+                  {lastClose !== null && (
+                    <div className="mono-num flex items-center gap-1.5 rounded-md border border-border/70 bg-card/70 px-2.5 py-1">
+                      <span className="font-semibold text-foreground">
+                        {lastClose.toLocaleString("fr-FR", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}{" "}
+                        {volData.meta.currency}
+                      </span>
+                      {dayRetPct !== null && (
+                        <span
+                          className={
+                            dayRetPct >= 0
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                          }
+                        >
+                          ({dayRetPct >= 0 ? "+" : ""}
+                          {dayRetPct.toLocaleString("fr-FR", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}{" "}
+                          %)
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {firstDate && lastPt && (
+                    <span className="mono-num hidden sm:inline text-[11px] text-muted-foreground">
+                      {firstDate} → {lastPt.date}
+                    </span>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Tab 1: Portfolio Manager Volatility Analysis */}

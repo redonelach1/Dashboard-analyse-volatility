@@ -5,8 +5,8 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  ComposedChart,
   Line,
-  LineChart,
   ReferenceArea,
   ReferenceLine,
   XAxis,
@@ -99,10 +99,10 @@ export function PriceVolChart({
 
   const hasPrimaryVol = React.useMemo(
     () =>
-      series.some(
+      series.filter(
         (pt) =>
           typeof pt.vol_primary === "number" && Number.isFinite(pt.vol_primary)
-      ),
+      ).length >= 5,
     [series]
   );
 
@@ -139,7 +139,7 @@ export function PriceVolChart({
   };
 
   return (
-    <Card className="border-border/80">
+    <Card className="border-border/80 shadow-xs">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3">
         <div>
           <CardTitle className="text-sm font-semibold text-foreground">
@@ -343,11 +343,31 @@ export function PriceVolChart({
                   config={volChartConfig}
                   className="aspect-auto h-[250px] w-full"
                 >
-                  <LineChart
+                  <ComposedChart
                     data={series}
                     syncId="volatility-desk-price-vol"
                     margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
                   >
+                    <defs>
+                      <linearGradient
+                        id="volAreaFill"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="5%"
+                          stopColor="var(--chart-1)"
+                          stopOpacity={0.2}
+                        />
+                        <stop
+                          offset="95%"
+                          stopColor="var(--chart-1)"
+                          stopOpacity={0.01}
+                        />
+                      </linearGradient>
+                    </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} />
                     <XAxis
                       dataKey="date"
@@ -372,7 +392,7 @@ export function PriceVolChart({
                         strokeOpacity={0.7}
                         label={{
                           value: `P50 (${formatPct(distribution.p50)})`,
-                          position: "insideTopRight",
+                          position: "insideBottomLeft",
                           fill: "var(--muted-foreground)",
                           fontSize: 10,
                         }}
@@ -383,7 +403,7 @@ export function PriceVolChart({
                         y={distribution.p90}
                         stroke="var(--chart-5)"
                         strokeDasharray="4 4"
-                        strokeOpacity={0.8}
+                        strokeOpacity={0.85}
                         label={{
                           value: `P90 Stress (${formatPct(distribution.p90)})`,
                           position: "insideTopRight",
@@ -438,12 +458,13 @@ export function PriceVolChart({
                         );
                       }}
                     />
-                    <Line
+                    <Area
                       type="monotone"
                       dataKey="vol_primary"
                       name={`Volatilité ${windowSize}J`}
                       stroke="var(--chart-1)"
                       strokeWidth={2}
+                      fill="url(#volAreaFill)"
                       dot={false}
                       connectNulls={false}
                     />
@@ -470,7 +491,7 @@ export function PriceVolChart({
                         connectNulls={false}
                       />
                     )}
-                  </LineChart>
+                  </ComposedChart>
                 </ChartContainer>
               )}
             </div>
