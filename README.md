@@ -32,6 +32,28 @@ La barre de contrôle permet également d'analyser tout ticker européen compati
 
 ---
 
+## Démarche de conception
+
+Face à un cahier des charges volontairement ouvert, la démarche a consisté à partir des deux questions centrales d'un gérant de portefeuille — *comment la volatilité a-t-elle évolué ?* et *la situation actuelle est-elle atypique ?* — puis à bâtir une architecture modulaire, vérifiable et résiliente :
+
+1. **Traduction du besoin métier en indicateurs actionnables** :
+   - Plutôt que d'afficher une seule courbe de volatilité, l'application combine **niveau actuel** (`20J`/`60J`/`252J` + Parkinson intrajournalier), **dynamique de court terme** (structure par terme `20J/60J` et variation sur 1 mois), **positionnement historique** (centile, Z-score, distribution à 18 classes et bandes `Stress >= P90`) et **risque relatif** face aux indices européens (`EURO STOXX 50`, `DAX`, bêta `60J` et drawdown).
+   - L'ajout d'un second onglet (**Audit multi-sources**) répond à un enjeu réel de gestion quantitative : vérifier qu'un pic de volatilité ne provient pas d'une anomalie de flux ou d'un dividende mal ajusté chez un fournisseur gratuit.
+
+2. **Architecture découplée et choix technologiques** :
+   - **Backend Python (`FastAPI` + `Pandas` / `NumPy` + `Pydantic v2`)** : idéal pour l'écosystème quantitatif, avec une séparation stricte entre l'acquisition des données (`providers/`), le calcul mathématique **100 % pur** (`analytics/`, sans aucune dépendance réseau ou disque) et l'exposition REST typée.
+   - **Frontend `Next.js 15` (`TypeScript` + `Tailwind CSS` + `Recharts`)** : interface réactive, lisible en mode sombre comme clair, avec annulation des requêtes obsolètes (`AbortController`) et séparation claire entre contrat API anglais et restitution utilisateur intégralement en français.
+   - **Déploiement `Docker Compose`** : garantit un lancement reproductible en une commande (`backend` + `frontend` avec contrôle de santé).
+
+3. **Résilience des données de marché** :
+   - **Complémentarité Yahoo Finance / EODHD** : Yahoo fournit la profondeur historique nécessaire (`5A+`) pour situer les régimes de volatilité, tandis qu'EODHD sert de contre-vérification indépendante sur ~1 an.
+   - **Protection contre les coupures et quotas** : cache disque Parquet avec TTL (`12h` / `24h`), buffer de chauffe de `400J` en amont pour éviter tout `NaN` initial, et repli automatique sur 14 snapshots Parquet embarqués si une API échoue ou atteint son quota (`429`).
+
+4. **Utilisation maîtrisée de l'IA et garde-fous** :
+   - L'IA a été encadrée par une **spécification technique préalable**, des **règles d'architecture explicites** (`AGENTS.md`, `.agents/rules/`) et une **validation mathématique indépendante** : chaque formule est testée sur des séries synthétiques à résultat analytique connu (ex. rendements alternés $\pm 1\,\%$, série constante $\sigma = 0$, lignes Parkinson invalides, jours fériés asymétriques sans *forward-fill*) ainsi que par une suite E2E boîte noire de 157 tests.
+
+---
+
 ## Démarrage rapide
 
 ### Prérequis
