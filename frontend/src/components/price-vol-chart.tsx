@@ -346,7 +346,7 @@ export function PriceVolChart({
                   <ComposedChart
                     data={series}
                     syncId="volatility-desk-price-vol"
-                    margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
+                    margin={{ top: 12, right: 16, left: 0, bottom: 0 }}
                   >
                     <defs>
                       <linearGradient
@@ -381,7 +381,7 @@ export function PriceVolChart({
                       tickFormatter={(v: number) => formatPct(v, 0)}
                       tickLine={false}
                       axisLine={false}
-                      width={52}
+                      width={58}
                       className="mono-num text-[11px]"
                     />
                     {distribution.p50 !== null && (

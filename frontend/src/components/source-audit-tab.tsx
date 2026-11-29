@@ -461,7 +461,7 @@ export function SourceAuditTab({
                   <LineChart
                     data={chartSeries}
                     syncId="volatility-desk-audit"
-                    margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
+                    margin={{ top: 12, right: 16, left: 0, bottom: 0 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" vertical={false} />
                     <XAxis
@@ -476,7 +476,7 @@ export function SourceAuditTab({
                       tickFormatter={(v: number) => formatPct(v, 0)}
                       tickLine={false}
                       axisLine={false}
-                      width={48}
+                      width={58}
                       className="mono-num text-[11px]"
                     />
                     <ChartTooltip

@@ -163,7 +163,7 @@ export function RelativeRiskChart({
                     tickFormatter={(v: number) => formatPct(v, 0)}
                     tickLine={false}
                     axisLine={false}
-                    width={46}
+                    width={58}
                     className="mono-num text-[11px]"
                   />
                   <ChartTooltip
@@ -289,7 +289,7 @@ export function RelativeRiskChart({
                     domain={["auto", 0]}
                     tickLine={false}
                     axisLine={false}
-                    width={48}
+                    width={58}
                     className="mono-num text-[11px]"
                   />
                   <ReferenceLine
